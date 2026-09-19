@@ -15,11 +15,10 @@
 // Task3: write a version of ls that accepts
 // one or more of the following options:
 // -l # Display a listing for each file similar to the real ls.
-// -F # Add one of the characters */=>@| to the end of the file
-// to indicate its type.
+// -F # Add one of the characters */=>@| to the end of the file to indicate its type.
 // -g # Display each entry's group.
-// -sn # Sort by name
-// -st # Sort by time
+// -n # Sort by name
+// -t # Sort by time
 
 static int cmpstrp(const void *p1, const void *p2) {
   return strcmp(*(const char **)p1, *(const char **)p2);
