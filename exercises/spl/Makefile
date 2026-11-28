@@ -28,7 +28,7 @@ CFLAGS    += -Wall -g3
 ASMS       = $(patsubst $(SPL_SRC_DIR)/%.c,%.s,$(SRCS))
 ASMFLAGS   = -S -masm=intel -fno-asynchronous-unwind-tables -fno-exceptions
 
-# HACK: crack it by assembly
+# HACK crack it by assembly
 ADDERSS_SANITIZER_FALGS += -g3 -fno-omit-frame-pointer -fno-common -fsanitize=address
 
 

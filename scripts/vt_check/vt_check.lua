@@ -7,7 +7,7 @@
 -- Author: Ky9oss
 --
 -- Maintained: NO
--- WARNING: This script is dropped beacuse https/tls1.3 in lua is sucks.
+-- WARNING: This script is dropped beacuse https/tls1.3 in lua is unstable.
 --
 -- #############################################################################
 

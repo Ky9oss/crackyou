@@ -14,7 +14,19 @@ int main(int argc, char *argv[]) {
 
   /*
    *
-   * How dose open("/dev/tty", ...) avoid redirecting from stdin/stdout ?
+   * HACK: How dose open("/dev/tty", ...) avoid redirecting from stdin/stdout ?
+   * LEARN about process, ipc, pipes
+   * MORE VULN:
+   * https://www.openwall.com/lists/oss-security/2013/04/29/1
+   * https://github.com/uutils/coreutils/issues/10021
+   *
+   * $ echo 123 | fake_login_stdin
+   * login: tcflush 1 failed: Inappropriate ioctl for device
+   *
+   * $ echo 123 | fake_login
+   * login: 456
+   * password:
+   * Get Information: User: 456, Password:
    *
    * */
 
