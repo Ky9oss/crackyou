@@ -3,48 +3,37 @@
 #include <dirent.h>
 #include <errno.h>
 
-// TODO: malloc instead of `level` and `final_count`
-// [1, 1, 0, 0, 0]
-int print_tree(int level, char *name, int final_count) {
+static int file_count = 0;
+static int dir_count = 0;
 
-  char *fprefix = "    ";
+int print_tree(char *name, int *level_hide, int count) {
+
+  char *vprefix = "    ";
   char *prefix = "│   ";
-  int i = 0;
-  int count;
-  count = level - final_count;
-  while (i < level) {
-    if (i < count) {
-      printf("%s", prefix);
-    } else {
-      printf("%s", fprefix);
+  if (count != 0) {
+    for (int i = 0; i < count; i++) {
+      if (level_hide[i] == 1) {
+        printf("%s", prefix);
+      } else {
+        printf("%s", vprefix);
+      }
     }
-    i++;
   }
   printf("├── %s\n", name);
   return 0;
 }
 
-int print_tree_end(int level, char *name, int final_count) {
-  char *fprefix = "    ";
+int print_tree_end(char *name, int *level_hide, int count) {
+  char *vprefix = "    ";
   char *prefix = "│   ";
-  int i = 0;
-  int count;
-  count = level - final_count;
-  // while (i < level) {
-  //   i++;
-  //   if (i > count) {
-  //     printf("%s", prefix);
-  //   } else {
-  //     printf("%s", fprefix);
-  //   }
-  // }
-  while (i < level) {
-    if (i < count) {
-      printf("%s", prefix);
-    } else {
-      printf("%s", fprefix);
+  if (count != 0) {
+    for (int i = 0; i < count; i++) {
+      if (level_hide[i] == 1) {
+        printf("%s", prefix);
+      } else {
+        printf("%s", vprefix);
+      }
     }
-    i++;
   }
   printf("└── %s\n", name);
   return 0;
@@ -53,7 +42,7 @@ int print_tree_end(int level, char *name, int final_count) {
 int reverse_alphasort(const struct dirent **a, const struct dirent **b) {
   return alphasort(b, a);
 }
-int print_dir(int level, char *path, int final_count) {
+int print_dir(char *path, int *level_hide, int count) {
   int n;
   struct stat sb;
   struct dirent **namelist;
@@ -74,9 +63,9 @@ int print_dir(int level, char *path, int final_count) {
     }
 
     if (n == 0) {
-      print_tree_end(level, namelist[n]->d_name, final_count);
+      print_tree_end(namelist[n]->d_name, level_hide, count);
     } else {
-      print_tree(level, namelist[n]->d_name, final_count);
+      print_tree(namelist[n]->d_name, level_hide, count);
     }
     snprintf(path_buf, sizeof(path_buf), "%s/%s", path, namelist[n]->d_name);
     if (lstat(path_buf, &sb) != 0) {
@@ -86,17 +75,24 @@ int print_dir(int level, char *path, int final_count) {
 
     switch (sb.st_mode & S_IFMT) {
     case S_IFDIR:
+      dir_count++;
+      int *level_hide_copy = malloc((count + 1) * sizeof(int));
+      memcpy(level_hide_copy, level_hide, count * sizeof(int));
       if (n == 0) {
-        final_count++;
+        level_hide_copy[count] = 0;
+      } else {
+        level_hide_copy[count] = 1;
       }
-      print_dir(level + 1, path_buf, final_count);
+      print_dir(path_buf, level_hide_copy, count + 1);
       break;
     default:
+      file_count++;
       break;
     }
     free(namelist[n]);
   }
   free(namelist);
+  free(level_hide);
   return 0;
 }
 
@@ -114,6 +110,8 @@ int print_dir(int level, char *path, int final_count) {
 int main(int argc, char *argv[]) {
   struct stat sb;
 
+  int *level_hide = malloc(0);
+
   if (argc != 2) {
     fprintf(stderr, "Usage: %s <path>\n", argv[0]);
     exit(EXIT_FAILURE);
@@ -125,12 +123,14 @@ int main(int argc, char *argv[]) {
   switch (sb.st_mode & S_IFMT) {
   case S_IFDIR:
     printf("%s\n", argv[1]);
-    print_dir(0, argv[1], 0);
+    dir_count++;
+    print_dir(argv[1], level_hide, 0);
     break;
   default:
     fprintf(stderr, "%s is not a directory path!\n", argv[1]);
     exit(EXIT_FAILURE);
   }
 
+  printf("\n%d directories, %d files", dir_count, file_count);
   exit(EXIT_SUCCESS);
 }
