@@ -2,9 +2,12 @@
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h> // see memory.h(3head)
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
+
+#define PATH_MAX_LENGTH 100000
 
 int main(int argc, char *argv[]) {
   //   struct stat {
@@ -42,47 +45,76 @@ int main(int argc, char *argv[]) {
   struct dirent *dot_entry;
   struct stat sb;
 
-  if (lstat(".", &sb) == -1) {
-    perror("stat dot");
+  char spath[PATH_MAX_LENGTH];
+
+  char *p = &spath[PATH_MAX_LENGTH - 1];
+  *p = '\0';
+
+  if (lstat("/", &sb) == -1) {
+    perror("stat root");
     exit(EXIT_FAILURE);
   };
-  struct unique_dirid dot_uid = {.st_dev = sb.st_dev,
-                                 .st_ino = sb.st_ino};
+  struct unique_dirid root_uid = {.st_dev = sb.st_dev, .st_ino = sb.st_ino};
 
-  if (chdir("..") == -1) {
-    perror("chdir dotdot");
-    exit(EXIT_FAILURE);
-  };
-
-  if ((dirp = opendir(".")) == NULL) {
-    perror("opendir dot");
-    exit(EXIT_FAILURE);
-  };
-
-  errno = 0;
   while (true) {
-    if ((dot_entry = readdir(dirp)) == NULL) {
-      if (errno != 0) {
-        perror("readdir");
-        exit(EXIT_FAILURE);
+
+    if (lstat(".", &sb) == -1) {
+      perror("stat dot");
+      exit(EXIT_FAILURE);
+    };
+    struct unique_dirid dot_uid = {.st_dev = sb.st_dev, .st_ino = sb.st_ino};
+
+    if (root_uid.st_dev == dot_uid.st_dev &&
+        root_uid.st_ino == dot_uid.st_ino) {
+      break;
+    };
+
+    if (chdir("..") == -1) {
+      perror("chdir dotdot");
+      exit(EXIT_FAILURE);
+    };
+
+    if ((dirp = opendir(".")) == NULL) {
+      perror("opendir dot");
+      exit(EXIT_FAILURE);
+    };
+
+    errno = 0;
+
+    while (true) {
+      if ((dot_entry = readdir(dirp)) == NULL) {
+        if (errno != 0) {
+          perror("readdir");
+          exit(EXIT_FAILURE);
+        } else {
+          printf("Readdir has done");
+          exit(EXIT_SUCCESS);
+        };
       } else {
-        printf("Readdir has done");
-        exit(EXIT_SUCCESS);
-      };
-    } else {
-      if (stat(dot_entry->d_name, &sb) == -1) {
-        perror("stat");
-        exit(EXIT_FAILURE);
-      };
-      // printf("filename: %s\n", dot_entry->d_name);
-      struct unique_dirid current_uid = {.st_dev = sb.st_dev,
-                                         .st_ino = sb.st_ino};
-      if (current_uid.st_dev == dot_uid.st_dev && current_uid.st_ino == dot_uid.st_ino) {
-        printf("Found last dir name: %s\n", dot_entry->d_name);
-        // TODO:Record pwd in reverse order: dynamic scaling buffer and static buffer
-        exit(EXIT_SUCCESS);
+        if (stat(dot_entry->d_name, &sb) == -1) {
+          perror("stat");
+          exit(EXIT_FAILURE);
+        };
+        // printf("filename: %s\n", dot_entry->d_name);
+        struct unique_dirid current_uid = {.st_dev = sb.st_dev,
+                                           .st_ino = sb.st_ino};
+        if (current_uid.st_dev == dot_uid.st_dev &&
+            current_uid.st_ino == dot_uid.st_ino) {
+          size_t len = strlen(dot_entry->d_name);
+          // printf("Found last dir name: %s\nlen: %d\n", dot_entry->d_name, len);
+
+          p -= len;
+          memcpy(p, dot_entry->d_name, len);
+
+          p -= 1;
+          char c = '/';
+          memcpy(p, &c, 1);
+          break;
+        };
       };
     };
-  };
+  }
+
+  printf("pwd: %s\n", p);
   return 0;
 }
