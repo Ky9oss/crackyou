@@ -47,6 +47,7 @@ int main(int argc, char *argv[]) {
 
   char spath[PATH_MAX_LENGTH];
 
+  char *start = spath;
   char *p = &spath[PATH_MAX_LENGTH - 1];
   *p = '\0';
 
@@ -104,6 +105,10 @@ int main(int argc, char *argv[]) {
           // printf("Found last dir name: %s\nlen: %d\n", dot_entry->d_name, len);
 
           p -= len;
+          if (p < start || p >= start + PATH_MAX_LENGTH){
+            printf("pwd length out of bounds!\n");
+            exit(EXIT_FAILURE);
+          }
           memcpy(p, dot_entry->d_name, len);
 
           p -= 1;
